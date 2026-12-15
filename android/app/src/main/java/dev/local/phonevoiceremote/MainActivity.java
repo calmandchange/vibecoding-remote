@@ -8,6 +8,7 @@ import android.bluetooth.BluetoothServerSocket;
 import android.bluetooth.BluetoothSocket;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
@@ -80,9 +81,6 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        getWindow().setStatusBarColor(0xFFFDFCF7);
-        getWindow().setNavigationBarColor(0xFFFDFCF7);
-        applySystemBars();
         SharedPreferences settings = getSharedPreferences("remote-settings", MODE_PRIVATE);
         hotkeySetting = settings.getString("voice-hotkey", "Ctrl+Win");
         screen = new RemoteUi(this, new RemoteUi.Listener() {
@@ -101,19 +99,13 @@ public class MainActivity extends Activity {
     }
 
     private void applySystemBars() {
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                controller.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
-                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
-                controller.setSystemBarsBehavior(
-                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                controller.hide(WindowInsets.Type.navigationBars());
-            }
-        } else {
-            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR |
-                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-        }
+        if (screen != null) screen.applySystemBars();
+    }
+
+    /** uiMode/size changes are handled in place so the Bluetooth server is not torn down. */
+    @Override public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (screen != null) screen.onConfigurationChanged();
     }
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {

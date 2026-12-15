@@ -1,68 +1,107 @@
-# VibeCoding 神器（Windows + Android）
+# VibeCoding Remote（Windows + Android）
 
-用 Android 手机远程控制 Windows 输入：按住语音按钮说话，或用回车、删除和光标方向键。手机麦克风的声音送给电脑上的微信输入法。传输使用**经典蓝牙 RFCOMM/SPP**，不需要手机和电脑处于同一个 Wi-Fi。
+**把 Android 手机变成电脑的蓝牙语音遥控器**——专为 Vibe Coding / 远程口述输入打造。  
+按住手机屏幕即可把声音直传电脑输入法（默认配合微信输入法语音转写），同时提供方向轮盘、回车、删除与长按选字，让你离开键盘也能顺畅给 AI 写提示词、改字、发指令。
 
+传输采用**经典蓝牙 RFCOMM/SPP**，**不依赖同一局域网 / Wi-Fi**，手机和电脑只要蓝牙配对即可使用。
+
+<p align="center">
+  <table>
+    <tr>
+      <td align="center">
+        <img src="dist/v5-light-actual.png" alt="浅色主题（暖白 × 翡翠绿）" width="280" />
+        <br />
+        <sub><b>浅色主题</b> · 暖白 × 翡翠绿</sub>
+      </td>
+      <td align="center">
+        <img src="dist/v5-dark-actual.png" alt="深色主题（石墨 × 电光青柠）" width="280" />
+        <br />
+        <sub><b>深色主题</b> · 石墨 × 电光青柠</sub>
+      </td>
+    </tr>
+  </table>
+</p>
+
+---
+
+## 核心特性
+
+- **按住说话，松开上屏**：按下语音圆钮先触发电脑语音快捷键（默认 `Ctrl+Win`，适配微信输入法，可在 App 内自定义），随后以极低延迟流式传输 16 kHz PCM 音频到电脑虚拟麦克风，松开立即释放快捷键并提交文字。
+- **不依赖 Wi-Fi**：基于经典蓝牙 SPP 串口直连，公司内网隔离、没连同一热点或外出办公也能用。
+- **安全接管麦克风**：平时保持 Windows 原实体麦克风不变；仅在手机开启“接管电脑麦克风”时临时切换到 `CABLE Output`，关闭开关、切后台或蓝牙断线后自动恢复原麦克风。
+- **实体遥控器手感的方向轮盘**：
+  - 上 / 下 / 左 / 右：轻点移动光标，按住连续移动，松手即停。
+  - 中心上半圆（回车）：轻点回车；**长按切换“选字模式”**，配合方向键选中文字。
+  - 中心下半圆（删除）：轻点退格，按住连续删除，选中文字后一键删掉。
+  - 防误触保护：手指从一个按键滑到另一个按键会自动取消连发。
+- **v5 浅色 / 深色双主题**：默认跟随系统深浅色，也可在右上角设置中手动切换（不中断蓝牙连接）。
+- **低延迟优化**：实测手机触摸到电脑触发快捷键中位数约 **19 ms**，复用录音器后首帧音频到达约 **70–105 ms**（详见 [分段延迟实测](pc/benchmark/README.md)）。
+
+## 工作原理
+
+```text
+Android 麦克风 ──蓝牙串口 (SPP)──> Windows 接收程序 ──播放──> CABLE Input
+Android 快捷键 ──蓝牙串口 (SPP)──> Windows 接收程序 ──SendInput──> 电脑当前输入框
+                                                      CABLE Output ──> 微信输入法麦克风
 ```
-Android 麦克风 ──蓝牙串口──> Windows 接收程序 ──播放──> CABLE Input
-Android 快捷键 ──蓝牙串口──> Windows 接收程序 ──SendInput──> 电脑当前输入框
-                                                  CABLE Output ──> 微信输入法麦克风
-```
 
-本仓库包含 Android App 源码、Windows 接收程序源码，以及已构建的 [Android 调试 APK](dist/PhoneVoiceRemote-debug.apk)。已在连接的 Android 测试机和当前 Windows 电脑上完成蓝牙连接、音频传送、长按快捷键及微信输入法转写实测。
+## 环境准备
 
-![VibeCoding Android 暖色界面实机截图](dist/voice-ui-v7-actual.png)
+- **电脑端**：Windows 10 / 11（支持经典蓝牙 SPP）、Python 3.10+
+- **手机端**：Android 8.0+
+- **[VB-CABLE](https://vb-audio.com/Cable/)**：虚拟音频驱动。电脑接收程序播放到 `CABLE Input`，输入法从 `CABLE Output` 录音（安装后建议按驱动说明重启 Windows，并确保默认扬声器未被改掉）。
+- **[AudioDeviceCmdlets](https://github.com/frgnca/AudioDeviceCmdlets)**：用于自动切换/恢复 Windows 默认录音设备。在 PowerShell 运行：
+  ```powershell
+  Install-Module AudioDeviceCmdlets -Scope CurrentUser
+  ```
 
-本次界面以本地设计图 [已连接](design/vibecoding-remote-warm-v4-connected.png) 和 [已断开](design/vibecoding-remote-warm-v4-disconnected.png) 为基准实现。
-方向轮盘采用四个独立的圆角扇形绘制，接缝和外沿由各按键自身的阴影形成；轮盘 View 四周预留阴影绘制空间，避免阴影在底部被矩形边界截断。
+## 快速开始
 
-## 准备
+### 1. 安装手机 App
 
-- Windows 10/11 电脑，支持经典蓝牙 SPP；Android 8.0 以上手机。
-- [VB-CABLE](https://vb-audio.com/Cable/)：电脑程序播放到 **CABLE Input**，微信输入法从 **CABLE Output** 录音。当前电脑已安装驱动；手机未开启接管时，Windows 默认使用原来的实体麦克风。驱动厂商要求安装后重启 Windows。
-- Windows 端使用开源 PowerShell 模块 [AudioDeviceCmdlets](https://github.com/frgnca/AudioDeviceCmdlets) 切换默认录音设备。在新电脑上先运行 `Install-Module AudioDeviceCmdlets -Scope CurrentUser`；当前电脑已安装。
-- Python 3.10 以上。
-- 直接安装 APK 时无需 Android Studio。重新构建需要 Android SDK 35 和 JDK 17 以上；当前工作机已安装 SDK 35，仓库附有 Gradle 8.9 Wrapper。
+- 直接下载 [Releases](https://github.com/calmandchange/vibecoding-remote/releases) 或仓库内的 [PhoneVoiceRemote-debug.apk](dist/PhoneVoiceRemote-debug.apk) 安装到 Android 手机。
+- 如需自行编译，需要 JDK 17+ 与 Android SDK 35（仓库已附带 Gradle 8.9 Wrapper）：
+  ```powershell
+  .\android\build-apk.ps1 -SdkPath <你的 Android SDK 路径>
+  ```
+- 打开 App，授予**麦克风**和**附近设备（蓝牙）**权限。App 不扫描周边设备，也无需定位权限。
 
-## 构建手机 App
+### 2. 蓝牙配对并添加传出 COM 口
 
-1. 将 `dist/PhoneVoiceRemote-debug.apk` 复制到手机安装。也可用 Android Studio 打开 `android/` 目录自行构建；在当前电脑上运行 `android/build-apk.ps1 -SdkPath <你的 Android SDK 路径>` 会重新构建并复制 APK 到 `dist/`。
-2. 打开 App，允许“附近设备”和“麦克风”权限，保持页面打开。默认不接管电脑麦克风；点击右上角齿轮，在设置中开启“接管电脑麦克风”后才会切换。
-3. 在手机和电脑的**系统蓝牙设置**中完成配对。App 不扫描设备，也不要求定位权限。
+1. 在 Windows **设置 → 蓝牙和其他设备** 中与手机完成蓝牙配对。
+2. 在手机上保持 VibeCoding App 打开。
+3. 在 Windows 同一页打开 **更多蓝牙设置 → COM 端口 → 添加**，选择 **传出（PC 发起连接）**，浏览选择你的手机，服务选 `PhoneVoiceRemote` 或 `Serial Port` 后确定。
 
-## 启动电脑程序
+### 3. 启动电脑接收程序
 
-当前电脑已创建并安装了 Python 虚拟环境，接收程序在后台运行，登录 Windows 后会自动启动。其日志是 `pc/logs/receiver.out.log` 和 `pc/logs/receiver.err.log`。手动重启接收程序可在项目根目录运行 `pc/start_receiver.ps1`。
-
-连接恢复：电脑额外安装了 `PhoneVoiceRemote-Receiver-Health` 计划任务，每分钟检查一次接收程序，意外退出时自动重启；手机 App 在蓝牙服务异常或发送失败后会自动重新监听。电脑检测到连续 10 秒没有手机保活帧时会重开 COM 端口。手机仍需保持 App 打开；若系统结束了 App 进程，需要重新打开。排查时查看 `pc/logs/receiver.out.log`、`pc/logs/receiver.err.log` 和 Windows 系统事件中的 `BTHUSB`。
-
-在新电脑上，在项目根目录运行：
+在项目根目录创建虚拟环境并启动：
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r pc\requirements.txt
+
+# 可选：确认能看到 CABLE Input 和蓝牙 COM 端口
 .\.venv\Scripts\python.exe pc\main.py --list-devices
 .\.venv\Scripts\python.exe pc\main.py --list-ports
-```
 
-确认列表中有 `CABLE Input`。然后在 Windows 的“蓝牙和设备 → 设备 → 更多蓝牙设置 → COM 端口”中，给已配对手机添加一个**传出**端口，服务选 `PhoneVoiceRemote` 或 `Serial Port`。手机 App 应处于打开状态，以便 Windows 看见它的串口服务。当前电脑的测试手机已配对，传出端口为 `COM3`。
-
-```powershell
+# 启动接收程序（自动搜索蓝牙 COM 端口并断线重连）
 .\.venv\Scripts\python.exe pc\main.py --port auto --hotkey Ctrl+Win
 ```
 
-电脑程序会自动搜索蓝牙 COM 端口，并在断线时重连。连接后先在手机上开启“接管电脑麦克风”；Windows 默认录音设备会临时切到 CABLE Output。将光标放进微信输入框，**按住手机上的“按住说话”区域**；电脑会保持按住 `Ctrl+Win`，松开后释放快捷键并停止传音，微信输入法随后提交识别文字。这符合本机微信输入法显示的“长按 Ctrl+Win 可使用语音输入”。手机上点“语音快捷键”可改成其他输入法使用的组合键，例如 `Ctrl+Shift+V`；电脑的 `--hotkey` 是没有收到手机设置时的备用值。关闭手机开关、App 退到后台或蓝牙断线后，电脑恢复原来的录音设备；断线最长约 10 秒检测。可运行 `pc/check_cable.py` 验证 VB-CABLE 的实际音频回环。
+如需后台常驻与断线守护：
+- `.\pc\start_receiver.ps1 -InstallStartup`：后台启动并配置登录自启，日志位于 `pc/logs/`。
+- `.\pc\install_watchdog.ps1`：注册每分钟健康检查计划任务（`PhoneVoiceRemote-Receiver-Health`），进程异常退出时自动拉起。
 
-手机主控区是居中的麦克风圆钮和方向轮盘。右上角齿轮可设置麦克风接管和语音快捷键；连接状态以绿色或红色圆点、麦克风图标及圆环提示。轮盘中心分成两个半圆：轻点上半圆执行回车，轻点下半圆执行删除；持续按住下半圆会连续删除。长按上半圆切换“选字模式”，此时用方向键选中文字，再按下半圆可删除选中内容。**方向键轻点移动一次，持续按住会连续移动，松手立即停止**。从一个按键滑向另一个按键会取消本次持续操作，减少误删。回车是否换行或发送消息取决于电脑应用的设置。
+### 4. 开始使用
 
-响应优化：Windows 串口按到达数据立即读取；手机按下说话按钮后先发送快捷键，再开始传音，首帧采用 5 ms 小包；录音器会在本次使用后保留供下一次复用，省去重复初始化。电脑接收程序会在新一轮语音开始时清除旧音频缓冲，并先注入快捷键再写日志。在当前测试机上，按下到快捷键写入蓝牙约 2–6 ms；复用录音器后，电脑收到首帧音频通常在快捷键后约 70–105 ms，首次启动可能更久。实际转写完成时间仍受蓝牙链路、虚拟声卡和微信输入法识别速度影响。
+1. 连接成功后，手机状态栏变为绿色 **「已连接」**。
+2. 点击手机右上角齿轮，开启 **「接管电脑麦克风」**（也可在此修改快捷键组合与主题）。
+3. 将电脑光标放进任意输入框（如 IDE、终端、聊天窗口），**按住手机中央的「按住说话」**，说完松手即可自动上屏。
+4. 可运行 `.\.venv\Scripts\python.exe pc\check_cable.py` 验证 VB-CABLE 音频回环是否正常。
 
-进一步的[分段延迟实测](pc/benchmark/README.md)表明，手机触摸到电脑执行快捷键的中位数约 19 ms，首帧声音约 0.1 秒到达电脑；微信语音提示约 0.54 秒才出现，说完后约 0.9–1.6 秒才提交完整文字。测试也验证了一个电脑本地流式识别模型能在中文测试句说完后约 0.15–0.19 秒给出最终结果，但它对技术英文词的识别尚不稳定。
+## 可选：极速本地识别模式（实验性）
 
-### 可切换的极速本地识别
-
-现在可在当前电脑上运行 `pc/start_receiver.ps1 -Mode local`，切换为电脑本地流式识别：**手机 App 无需重装**，手机音频仍走蓝牙，电脑跳过微信语音界面和 VB-CABLE，松开说话按钮后直接把识别文字输入当前光标处。切回原有微信输入法可运行 `pc/start_receiver.ps1 -Mode wechat`。电脑登录后自动启动、当前正在运行的均为微信模式。本地模式在真人使用时识别质量不佳，只保留作技术试验；它不显示微信的语音提示，也未自动补标点。
-
-新电脑可用下面的命令准备本地模式（约 160 MB 模型，下载量约 127 MB）：
+仓库内置了基于 `sherpa-onnx` 的电脑本地流式识别试验模式，跳过微信输入法和 VB-CABLE，松手后直接输入识别文本（实测中文约 0.15–0.19 秒出结果，但对中英混杂技术词识别率不如微信输入法，仅供技术试验）：
 
 ```powershell
 python -m venv .venv-asr
@@ -73,27 +112,27 @@ tar -xf pc\models\model.tar.bz2 -C pc\models
 .\pc\start_receiver.ps1 -Mode local
 ```
 
-可用 `--dry-run` 只检查蓝牙帧，不播放声音或按键。可用 `--output` 指定其他虚拟音频播放设备名。
+切回微信输入法模式运行 `.\pc\start_receiver.ps1 -Mode wechat`。调试时也支持 `--dry-run`（仅解析蓝牙帧，不播放音频或注入按键）和 `--output <设备名>`。
 
-## 设计及限制
+## 设计说明与已知限制
 
-- 手机录制 16 kHz、16 位、单声道 PCM，首帧 5 ms，之后每 20 ms 通过蓝牙串口发送一帧。电脑扩展为 48 kHz 双声道并播放到 VB-CABLE。扩展使用简单的三倍采样重复，已在测试机上完成语音转写；音质和延迟随设备及蓝牙环境变化。
-- 两端使用已配对的经典蓝牙串口；不支持只具备 BLE、没有 SPP 的设备。Windows 不一定自动创建传出 COM 端口，需要手动添加。此传输与蓝牙耳机的 HFP 麦克风模式不同，不能通过普通配对直接让手机变成 Windows 录音设备，因此仍需 VB-CABLE。
-- 按键通过 Windows `SendInput` 注入到当前聚焦窗口。Windows 的权限隔离可能阻止它控制以更高权限运行的程序。语音区触发启动时指定的快捷键，快捷操作只发送固定的回车、退格、方向键及选择动作。
-- 手机端保持页面打开并保持屏幕亮起；当前版本没有后台录音服务。手机停止或蓝牙断线后，电脑用保活帧检测并重连。
-- 原始 16 kHz PCM 约 32 KB/s，加上帧头开销；蓝牙串口实际吞吐量和延迟取决于设备及驱动。若实测有断续，可改用 Wi-Fi/USB 传输或加入 Opus 压缩。
+- **音频格式**：手机采集 16 kHz / 16-bit / 单声道 PCM（首帧 5 ms，后续每 20 ms 一帧，约 32 KB/s），电脑端扩展为 48 kHz 双声道播放到 VB-CABLE。
+- **经典蓝牙 SPP**：需要双方支持经典蓝牙串口（不支持纯 BLE 设备）。与蓝牙耳机 HFP 不同，因此需要通过 VB-CABLE 桥接为系统录音设备。
+- **权限隔离**：按键通过 Windows `SendInput` 注入，无法向以管理员权限运行的窗口输入（除非接收程序同样以管理员权限运行）。
+- **前台保活**：手机端使用屏幕常亮保持连接，暂未做后台录音服务；蓝牙断线超过 10 秒电脑端会自动释放并重连。
 
-## 本地测试
+## 开发与测试
 
 ```powershell
+# 运行 PC 端单元测试
 python -m unittest discover -s pc -p 'test_*.py' -v
 ```
 
-## 参考项目和接口
+- v5 可编辑界面设计稿位于 [design/v5/remote-v5.html](design/v5/remote-v5.html)（含浅色 [remote-v5-light.png](design/v5/remote-v5-light.png) 与深色 [remote-v5-dark.png](design/v5/remote-v5-dark.png) 渲染图）。
+- 分段延迟评测脚本与数据位于 [pc/benchmark/README.md](pc/benchmark/README.md)。
 
-- [Telepad](https://github.com/omsingh02/telepad)：Android 遥控键盘项目，说明蓝牙按键控制的产品方向。
-- [AndroidMic](https://github.com/FEGO2006/tools-AndroidMic)：手机麦克风转电脑音频项目；其现有版本已移除蓝牙传输。
-- [MicYou](https://github.com/LanRhyme/MicYou)：Android 麦克风与虚拟音频设备的现成方案，支持 Wi-Fi/USB/Web。
-- [Android 蓝牙 RFCOMM 文档](https://developer.android.com/develop/connectivity/bluetooth/connect-bluetooth-devices)、[Windows 蓝牙驱动栈](https://learn.microsoft.com/en-us/windows-hardware/drivers/bluetooth/bluetooth-driver-stack)、[Windows SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)。
+## 参考与致谢
 
-这些项目只作为方案参考，本仓库没有复制其源码。
+- [Telepad](https://github.com/omsingh02/telepad)：Android 蓝牙遥控键盘思路参考
+- [AndroidMic](https://github.com/FEGO2006/tools-AndroidMic) / [MicYou](https://github.com/LanRhyme/MicYou)：手机麦克风转电脑虚拟音频方案参考
+- [Android Bluetooth RFCOMM](https://developer.android.com/develop/connectivity/bluetooth/connect-bluetooth-devices)、[Windows Bluetooth Driver Stack](https://learn.microsoft.com/en-us/windows-hardware/drivers/bluetooth/bluetooth-driver-stack)、[Windows SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)

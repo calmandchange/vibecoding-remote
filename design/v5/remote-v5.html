@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>VibeCoding Remote · v5 设计稿（浅色 + 暗色，可编辑）</title>
+<!--
+  v5 设计稿的“唯一真相源”。
+  - 颜色：改下方 THEMES 里的令牌（Android 端 RemoteUi.Theme 一一对应同名字段）
+  - 文案/状态：改 STATES
+  - 预览：浏览器直接打开；?theme=light 或 ?theme=dark 只看一套
+-->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--font:"HarmonyOS Sans SC","MiSans","PingFang SC","Microsoft YaHei UI","Segoe UI",sans-serif}
+  body{font-family:var(--font);background:#E4E2DD;color:#222;padding:40px 56px 48px}
+  .sheet-title{display:flex;align-items:baseline;gap:16px;margin:0 0 22px}
+  .sheet-title h1{font-size:24px;letter-spacing:-.3px}
+  .sheet-title span{color:#77736c;font-size:14px}
+  .row{display:flex;gap:44px;margin-bottom:44px}
+  .cap{font-size:14px;color:#5f5b55;margin-top:16px;text-align:center}
+  .cap b{color:#222}
+
+  .phone{width:412px;height:892px;border-radius:46px;overflow:hidden;position:relative;color:var(--ink);
+    background:radial-gradient(120% 55% at 50% -5%,var(--bgTop) 0%,var(--bg) 62%);
+    box-shadow:0 30px 60px rgba(0,0,0,.22),0 0 0 10px #0a0a0a,0 0 0 11px #3a3a3a;display:flex;flex-direction:column;align-items:center}
+  .statusbar{width:100%;height:44px;padding:14px 28px 0;display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+  .statusbar .ic{display:flex;gap:6px;align-items:center}
+
+  .header{width:100%;padding:14px 22px 0;display:flex;justify-content:space-between;align-items:center}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,var(--accentHi),var(--accentDeep));
+    display:grid;place-items:center;box-shadow:0 6px 18px var(--accentGlow)}
+  .brand h2{font-size:21px;font-weight:800;letter-spacing:-.4px;line-height:1.1}
+  .brand small{display:block;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.2px;margin-top:2px}
+  .iconbtn{width:44px;height:44px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;
+    box-shadow:0 6px 14px var(--shadow)}
+
+  .status{width:calc(100% - 40px);margin-top:18px;padding:13px 14px 13px 16px;border-radius:20px;
+    background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .status .l{display:flex;align-items:center;gap:12px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 18%,transparent)}
+  .dot.bad{background:var(--bad);box-shadow:0 0 0 4px color-mix(in srgb,var(--bad) 18%,transparent)}
+  .status b{font-size:15px;display:block}
+  .status em{font-style:normal;font-size:12px;color:var(--muted)}
+  .keys{display:flex;gap:4px;align-items:center;color:var(--muted);font-size:11px}
+  .kbd{min-width:30px;height:26px;padding:0 7px;border-radius:7px;background:var(--surfaceHi);border:1px solid var(--line);
+    border-bottom-width:2px;color:var(--ink);font-size:12px;font-weight:600;display:grid;place-items:center}
+
+  .mic-wrap{margin-top:30px;width:252px;height:252px;border-radius:50%;display:grid;place-items:center;position:relative}
+  .mic-wrap::before{content:"";position:absolute;inset:0;border-radius:50%;
+    background:repeating-conic-gradient(var(--tick) 0 1.2deg,transparent 1.2deg 6deg);
+    -webkit-mask:radial-gradient(circle,transparent 118px,#000 119px,#000 125px,transparent 126px)}
+  .mic{width:204px;height:204px;border-radius:50%;position:relative;
+    background:radial-gradient(circle at 50% 28%,var(--micTop) 0%,var(--micMid) 55%,var(--micBot) 100%);
+    box-shadow:inset 0 1.5px 0 var(--micRim),0 22px 44px var(--shadow),0 0 0 1px var(--line);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .mic .label{font-size:22px;font-weight:800;letter-spacing:1px}
+  .mic .sub{font-size:12px;color:var(--muted);margin-top:-8px}
+  .hint{margin-top:16px;font-size:14px;color:var(--muted);height:22px}
+
+  .listening .mic-wrap::before{background:repeating-conic-gradient(var(--accent) 0 1.2deg,transparent 1.2deg 6deg);opacity:.7}
+  .listening .mic{background:radial-gradient(circle at 50% 28%,var(--accentHi) 0%,var(--accent) 45%,var(--accentDeep) 100%);color:var(--onAccent);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 0 0 12px color-mix(in srgb,var(--accent) 12%,transparent),0 0 0 26px color-mix(in srgb,var(--accent) 6%,transparent),0 0 70px var(--accentGlow)}
+  .listening .mic .sub{color:var(--onAccent);opacity:.7}
+  .wave{display:flex;gap:4px;align-items:center;height:48px}
+  .wave i{width:5px;border-radius:3px;background:var(--onAccent);display:block}
+
+  .offline .mic{opacity:.6}
+  .offline .mic-wrap::before{opacity:.45}
+  .offline .pad{opacity:.42;filter:saturate(0)}
+
+  .pad-wrap{margin-top:22px}
+  .chip{display:inline-block;white-space:nowrap;padding:3px 12px;border-radius:999px;font-size:12px;font-weight:700;
+    background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accentText);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+  .pad{width:300px;height:300px;display:block}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* ===== 设计令牌：两套主题，字段名与 Android RemoteUi.Theme 一致 ===== */
+const THEMES = {
+  light: {
+    name:'浅色 · 暖白 × 翡翠绿',
+    bgTop:'#FFFFFF', bg:'#F5F2EB', card:'#FFFFFF', surface:'#FFFFFF', surfaceHi:'#F4F0E8', line:'rgba(70,50,20,.09)',
+    ink:'#1B1917', muted:'#78736B', accent:'#00A465', accentHi:'#35D08F', accentDeep:'#008552', accentText:'#00894F',
+    accentGlow:'rgba(0,164,101,.30)', onAccent:'#FFFFFF', ok:'#00A465', bad:'#D85650', shadow:'rgba(110,80,40,.16)',
+    tick:'rgba(70,50,20,.16)', micTop:'#FFFFFF', micMid:'#FCFAF6', micBot:'#F1ECE3', micRim:'#FFFFFF',
+    padBase:'#ECE6DB', keyTop:'#FFFFFF', keyBot:'#F5F1EA', centerTop:'#FFFFFF', centerBot:'#F2EDE4',
+    pressTop:'#E3F6EC', pressBot:'#CDEEDC', keyShadow:'rgba(110,80,40,.22)', selectRing:'#00A465',
+  },
+  dark: {
+    name:'暗色 · 石墨 × 电光青柠',
+    bgTop:'#1C2120', bg:'#0D0F10', card:'rgba(255,255,255,.035)', surface:'#1A1D1E', surfaceHi:'#272B2C', line:'rgba(255,255,255,.07)',
+    ink:'#F2F2EE', muted:'#8D918E', accent:'#C3F55C', accentHi:'#DAFF85', accentDeep:'#8FD62A', accentText:'#C3F55C',
+    accentGlow:'rgba(195,245,92,.40)', onAccent:'#0D0F10', ok:'#3BE08A', bad:'#FF5C5C', shadow:'rgba(0,0,0,.55)',
+    tick:'rgba(255,255,255,.14)', micTop:'#2E3233', micMid:'#1B1E1F', micBot:'#141617', micRim:'rgba(255,255,255,.09)',
+    padBase:'#121415', keyTop:'#2A2E2F', keyBot:'#1A1D1E', centerTop:'#32373A', centerBot:'#1D2021',
+    pressTop:'#3B4A22', pressBot:'#26301A', keyShadow:'rgba(0,0,0,.5)', selectRing:'#C3F55C',
+  },
+};
+
+const STATES = [
+  {cls:'offline', cap:'① 未连接', dot:'bad', title:'未连接', meta:'正在等待电脑连接…', label:'等待连接', icon:'mic', hint:'请在电脑上启动接收程序'},
+  {cls:'', cap:'② 已连接 · 待机', title:'已连接', meta:'Windows · 蓝牙串口', label:'按住说话', icon:'mic', hint:'松开后输入到电脑'},
+  {cls:'listening', cap:'③ 正在聆听（按住中）', title:'已连接', meta:'Windows · 蓝牙串口', label:'正在聆听', sub:'00:03', icon:'wave', hint:'松开后输入到电脑'},
+  {cls:'', cap:'④ 选字模式 + 按键按下', title:'已连接', meta:'Windows · 蓝牙串口', label:'按住说话', icon:'mic', select:true, pressed:'right'},
+];
+
+let uid = 0;
+function pad(s, T){
+  const id = 'p' + (uid++);
+  const C=150, R=142, r=70, cr=60, gap=7, sel=!!s.select;
+  const pt=(a,rad)=>[C+rad*Math.cos(a*Math.PI/180), C+rad*Math.sin(a*Math.PI/180)];
+  const sector=(mid)=>{const a0=mid-45,a1=mid+45;const [x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R),[x2,y2]=pt(a1,r),[x3,y3]=pt(a0,r);
+    return `M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 0 0 ${x3} ${y3}Z`;};
+  const arrow=(mid,on)=>{const [x,y]=pt(mid,(R+r)/2);return `<g transform="translate(${x} ${y}) rotate(${mid+90})"><path d="M-9 4 L0 -6 L9 4" fill="none" stroke="${on?T.accentText:T.ink}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;};
+  let segs='';
+  for(const [k,mid] of Object.entries({up:-90,right:0,down:90,left:180})){
+    const on=s.pressed===k;
+    segs+=`<path d="${sector(mid)}" fill="url(#${id}${on?'P':'K'})" stroke="${T.padBase}" stroke-width="${gap}" stroke-linejoin="round" ${on?'':`filter="url(#${id}S)"`}/>`+arrow(mid,on);
+  }
+  const onTop = sel ? T.onAccent : T.ink;
+  return `<svg class="pad" viewBox="0 0 300 300">
+    <defs>
+      <linearGradient id="${id}K" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.keyTop}"/><stop offset="1" stop-color="${T.keyBot}"/></linearGradient>
+      <linearGradient id="${id}P" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.pressTop}"/><stop offset="1" stop-color="${T.pressBot}"/></linearGradient>
+      <linearGradient id="${id}A" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.accentHi}"/><stop offset="1" stop-color="${T.accentDeep}"/></linearGradient>
+      <radialGradient id="${id}C" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="${T.centerTop}"/><stop offset="1" stop-color="${T.centerBot}"/></radialGradient>
+      <filter id="${id}S" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="${T.keyShadow}"/></filter>
+      <filter id="${id}G" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    </defs>
+    <circle cx="150" cy="150" r="148" fill="${T.padBase}" stroke="${sel?T.selectRing:T.line}" stroke-width="${sel?2:1}"/>
+    ${sel?`<circle cx="150" cy="150" r="148" fill="none" stroke="${T.selectRing}" stroke-opacity=".35" stroke-width="6" filter="url(#${id}G)"/>`:''}
+    ${segs}
+    <circle cx="150" cy="150" r="${cr+6}" fill="${T.padBase}"/>
+    <path d="M${150-cr} 148 A${cr} ${cr} 0 0 1 ${150+cr} 148 Z" fill="url(#${id}${sel?'A':'C'})" filter="url(#${id}S)"/>
+    <path d="M${150-cr} 152 A${cr} ${cr} 0 0 0 ${150+cr} 152 Z" fill="url(#${id}C)" filter="url(#${id}S)"/>
+    <g fill="none" stroke="${sel?T.onAccent:T.accentText}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(150 114)">
+      <path d="M9 -9 V0 H-9 M-4 -5 L-9 0 L-4 5"/></g>
+    <text x="150" y="140" text-anchor="middle" font-size="14" font-weight="700" fill="${onTop}" font-family="var(--font)">${sel?'选字中':'回车'}</text>
+    <g fill="none" stroke="${T.ink}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" transform="translate(150 172)">
+      <path d="M-12 0 L-6 -7 H11 V7 H-6 Z M0 -3 L5 3 M5 -3 L0 3"/></g>
+    <text x="150" y="198" text-anchor="middle" font-size="14" font-weight="700" fill="${T.ink}" font-family="var(--font)">删除</text>
+  </svg>`;
+}
+
+function phone(s, T){
+  const vars = Object.entries(T).map(([k,v])=>`--${k}:${v}`).join(';');
+  const micColor = s.cls==='offline' ? T.muted : T.accent;
+  const mic = `<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="${micColor}" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="${micColor}" stroke="none"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg>`;
+  const wave = `<div class="wave">${[14,26,40,22,46,30,18,38,24,12].map(h=>`<i style="height:${h}px"></i>`).join('')}</div>`;
+  const gear = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${T.ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
+  const logo = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${T.onAccent}" stroke-width="2.6" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4"/></svg>`;
+  return `<div><div class="phone ${s.cls}" style="${vars}">
+    <div class="statusbar"><span>9:41</span><span class="ic">
+      <svg width="17" height="12" viewBox="0 0 17 12" fill="${T.ink}"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3" fill="none" stroke="${T.ink}" opacity=".5"/><rect x="2" y="2" width="18" height="8" rx="1.8" fill="${T.ink}"/></svg></span></div>
+    <div class="header">
+      <div class="brand"><div class="logo">${logo}</div><div><h2>VibeCoding</h2><small>Remote for Windows</small></div></div>
+      <div class="iconbtn">${gear}</div>
+    </div>
+    <div class="status">
+      <div class="l"><span class="dot ${s.dot||''}"></span><div><b>${s.title}</b><em>${s.meta}</em></div></div>
+      <div class="keys"><span class="kbd">Ctrl</span>+<span class="kbd">Win</span></div>
+    </div>
+    <div class="mic-wrap"><div class="mic">
+      ${s.icon==='wave'?wave:mic}
+      <div class="label">${s.label}</div>${s.sub?`<div class="sub">${s.sub}</div>`:''}
+    </div></div>
+    <div class="hint">${s.select?'<span class="chip">选字模式 · 方向键选中文字 · 长按回车退出</span>':s.hint}</div>
+    <div class="pad-wrap">${pad(s,T)}</div>
+  </div><div class="cap"><b>${s.cap}</b></div></div>`;
+}
+
+const only = new URLSearchParams(location.search).get('theme');
+document.getElementById('root').innerHTML = Object.entries(THEMES)
+  .filter(([k])=>!only || k===only)
+  .map(([k,T])=>`<div class="sheet-title"><h1>VibeCoding Remote · v5 · ${T.name}</h1><span>412×892 dp · 跟随系统深浅色，设置中可手动切换</span></div>
+    <div class="row">${STATES.map(s=>phone(s,T)).join('')}</div>`).join('');
+</script>
+</body>
+</html>
